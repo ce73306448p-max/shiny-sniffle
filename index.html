@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>소현이 vs 채은이 vs 채원이 💥</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: linear-gradient(180deg, #b3e5fc, #e0f7fa);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: "Noto Sans KR", sans-serif;
+    }
+    #gameCanvas {
+      background: #c8e6c9;
+      border: 4px solid #388e3c;
+      border-radius: 10px;
+    }
+    #scoreboard {
+      position: fixed;
+      top: 10px;
+      width: 100%;
+      text-align: center;
+      font-size: 1.2em;
+      color: #2e7d32;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div id="scoreboard">💧 점수: <span id="score">0</span></div>
+  <canvas id="gameCanvas" width="800" height="500"></canvas>
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const scoreEl = document.getElementById("score");
+
+    // 캐릭터 데이터
+    const players = [
+      { name: "소현이", color: "#ff6f61", x: 100, y: 400, dx: 2 },
+      { name: "채은이", color: "#4fc3f7", x: 350, y: 400, dx: 2.2 },
+      { name: "채원이", color: "#ba68c8", x: 600, y: 400, dx: 2.4 }
+    ];
+
+    // 물풍선 (투척체)
+    const balloons = [];
+    let score = 0;
+
+    // 키보드 조작
+    const keys = {};
+    window.addEventListener("keydown", e => keys[e.key] = true);
+    window.addEventListener("keyup", e => keys[e.key] = false);
+
+    // 플레이어 이동 및 물풍선 던지기
+    function controlPlayer() {
+      const p = players[1]; // 채은이 조작
+      if (keys["ArrowLeft"] && p.x > 0) p.x -= 3;
+      if (keys["ArrowRight"] && p.x < canvas.width - 50) p.x += 3;
+      if (keys[" "] && balloons.length < 5) {
+        balloons.push({ x: p.x + 20, y: p.y - 20, r: 10, dy: -4 });
+      }
+    }
+
+    // NPC 움직임 (소현이, 채원이)
+    function moveNPC() {
+      players.forEach((p, i) => {
+        if (i === 1) return; // 채은이는 직접 조작
+        p.x += p.dx;
+        if (p.x < 0 || p.x > canvas.width - 50) p.dx *= -1;
+      });
+    }
+
+    // 물풍선 이동 + 충돌 판정
+    function updateBalloons() {
+      for (let i = balloons.length - 1; i >= 0; i--) {
+        const b = balloons[i];
+        b.y += b.dy;
+        if (b.y < 0) balloons.splice(i, 1);
+
+        // NPC 맞으면 점수+
+        players.forEach((p, idx) => {
+          if (idx !== 1 && b.x > p.x && b.x < p.x + 50 && b.y < p.y + 50 && b.y > p.y) {
+            balloons.splice(i, 1);
+            score++;
+            scoreEl.textContent = score;
+            // 맞으면 깜빡임
+            flash(p);
+          }
+        });
+      }
+    }
+
+    // 맞은 캐릭터 깜빡이는 효과
+    function flash(p) {
+      const original = p.color;
+      p.color = "#fff";
+      setTimeout(() => p.color = original, 150);
+    }
+
+    // 그리기
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      // 땅
+      ctx.fillStyle = "#81c784";
+      ctx.fillRect(0, 450, canvas.width, 50);
+
+      // 캐릭터
+      players.forEach(p => {
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x, p.y, 50, 50);
+        ctx.fillStyle = "#000";
+        ctx.font = "14px Noto Sans KR";
+        ctx.fillText(p.name, p.x + 5, p.y - 5);
+      });
+
+      // 물풍선
+      ctx.fillStyle = "#81d4fa";
+      balloons.forEach(b => {
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    // 게임 루프
+    function gameLoop() {
+      controlPlayer();
+      moveNPC();
+      updateBalloons();
+      draw();
+      requestAnimationFrame(gameLoop);
+    }
+
+    gameLoop();
+  </script>
+</body>
+</html>
